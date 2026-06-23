@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CR Sanity Validator — Service Operations</title>
+<style>
+  :root {
+    --bg: #F7F8FA;
+    --surface: #FFFFFF;
+    --border: #E2E6ED;
+    --border-strong: #C8CFDA;
+    --text: #1A1F2E;
+    --text-muted: #6B7280;
+    --text-light: #9CA3AF;
+    --accent: #1E6FD9;
+    --accent-light: #EBF2FD;
+    --accent-dark: #1558B0;
+    --green: #16A34A;
+    --green-light: #DCFCE7;
+    --amber: #D97706;
+    --amber-light: #FEF3C7;
+    --red: #DC2626;
+    --red-light: #FEE2E2;
+    --purple: #7C3AED;
+    --purple-light: #EDE9FE;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .header-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 18px; height: 18px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .logo-text { font-size: 15px; font-weight: 600; color: var(--text); }
+  .logo-sub { font-size: 11px; color: var(--text-muted); }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .badge-env {
+    font-size: 11px; padding: 3px 10px;
+    background: var(--green-light); color: var(--green);
+    border-radius: 20px; font-weight: 500;
+  }
+
+  /* ── Layout ── */
+  .main { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* ── Step Progress ── */
+  .steps {
+    display: flex;
+    align-items: center;
+    margin-bottom: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 24px;
+    box-shadow: var(--shadow);
+  }
+  .step {
+    display: flex; align-items: center; gap: 10px;
+    flex: 1;
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+    background: var(--bg); color: var(--text-muted);
+    border: 1.5px solid var(--border-strong);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .step-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+  .step.active .step-num { background: var(--accent); color: white; border-color: var(--accent); }
+  .step.active .step-label { color: var(--text); }
+  .step.done .step-num { background: var(--green); color: white; border-color: var(--green); }
+  .step.done .step-label { color: var(--green); }
+  .step-divider { flex: 1; height: 1px; background: var(--border); margin: 0 8px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    margin-bottom: 1rem;
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-header-icon {
+    width: 32px; height: 32px;
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-header-icon svg { width: 16px; height: 16px; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-subtitle { font-size: 12px; color: var(--text-muted); }
+  .card-body { padding: 20px; }
+
+  /* ── Form ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+  label .req { color: var(--red); }
+  input[type=text], input[type=date], select, textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    font-family: inherit;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(30,111,217,0.12);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%236B7280' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+
+  /* ── Change Type Grid ── */
+  .type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .type-card {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--bg);
+    user-select: none;
+    position: relative;
+  }
+  .type-card:hover { border-color: var(--accent); background: var(--accent-light); }
+  .type-card.selected { border-color: var(--accent); background: var(--accent-light); }
+  .type-card.selected::after {
+    content: '✓';
+    position: absolute; top: 8px; right: 10px;
+    font-size: 11px; font-weight: 700;
+    color: var(--accent);
+  }
+  .type-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+  }
+  .type-icon svg { width: 15px; height: 15px; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .type-name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .type-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 9px 18px;
+    border-radius: var(--radius);
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-success { background: var(--green); color: white; border-color: var(--green); }
+  .btn-success:hover { background: #15803D; }
+  .btn-outline { background: transparent; color: var(--accent); border-color: var(--accent); }
+  .btn-outline:hover { background: var(--accent-light); }
+  .btn-row { display: flex; gap: 8px; justify-content: flex-end; padding: 16px 20px; border-top: 1px solid var(--border); }
+
+  /* ── Severity badges ── */
+  .sev {
+    display: inline-block;
+    font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 20px;
+    vertical-align: middle; margin-left: 6px;
+    text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .sev-critical { background: var(--red-light); color: var(--red); }
+  .sev-high { background: var(--amber-light); color: var(--amber); }
+  .sev-medium { background: var(--accent-light); color: var(--accent); }
+
+  /* ── Checklist ── */
+  .check-section { margin-bottom: 1rem; }
+  .check-section-title {
+    font-size: 11px; font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 10px 20px 8px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+  }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  .check-item:hover { background: #FAFBFC; }
+  .check-item:last-child { border-bottom: none; }
+  .check-item input[type=checkbox] {
+    width: 16px; height: 16px; margin-top: 1px;
+    accent-color: var(--accent);
+    cursor: pointer; flex-shrink: 0;
+  }
+  .check-text { flex: 1; }
+  .check-label { font-size: 13px; color: var(--text); line-height: 1.4; cursor: pointer; }
+  .check-hint { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  .check-item.checked .check-label { color: var(--text-muted); text-decoration: line-through; }
+
+  /* ── Progress ── */
+  .progress-wrap { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .progress-top { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .progress-bar { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.35s ease; }
+  .progress-fill.complete { background: var(--green); }
+
+  /* ── Metric cards ── */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1rem; }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .metric-val { font-size: 22px; font-weight: 700; color: var(--text); }
+  .metric-key { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── Document preview ── */
+  .doc-wrap { padding: 20px; }
+  .doc-preview {
+    background: #1E1F2A;
+    color: #E8EAF0;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    line-height: 1.75;
+    padding: 20px;
+    border-radius: var(--radius);
+    white-space: pre-wrap;
+    max-height: 480px;
+    overflow-y: auto;
+  }
+  .doc-preview::-webkit-scrollbar { width: 6px; }
+  .doc-preview::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+
+  /* ── Status banner ── */
+  .status-banner {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    margin-bottom: 1rem;
+    font-size: 13px; font-weight: 500;
+  }
+  .status-banner.ok { background: var(--green-light); color: var(--green); }
+  .status-banner.warn { background: var(--amber-light); color: var(--amber); }
+  .status-banner.fail { background: var(--red-light); color: var(--red); }
+
+  /* ── Hidden / visible ── */
+  .hidden { display: none !important; }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 11px;
+    color: var(--text-light);
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .type-grid { grid-template-columns: 1fr 1fr; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .steps { padding: 12px 16px; }
+    .step-label { display: none; }
+    .main { padding: 1rem; }
+    .header { padding: 0 1rem; }
+  }
+
+  /* SVG icons inline helper */
+  svg.ic { width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">CR Sanity Validator</div>
+        <div class="logo-sub">Service Operations — Post-Change Validation</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="badge-env">● Live</span>
+      <span style="font-size:11px;color:var(--text-muted)" id="clock"></span>
+    </div>
+  </div>
+</header>
+
+<!-- ══ MAIN ══ -->
+<main class="main">
+
+  <!-- Step progress -->
+  <div class="steps" id="stepBar">
+    <div class="step active" id="s1">
+      <div class="step-num">1</div>
+      <div class="step-label">CR Details</div>
+    </div>
+    <div class="step-divider"></div>
+    <div class="step" id="s2">
+      <div class="step-num">2</div>
+      <div class="step-label">Sanity Checklist</div>
+    </div>
+    <div class="step-divider"></div>
+    <div class="step" id="s3">
+      <div class="step-num">3</div>
+      <div class="step-label">Test Document</div>
+    </div>
+  </div>
+
+  <!-- ══ STEP 1: CR Details ══ -->
+  <div id="step1">
+
+    <!-- CR Info -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:var(--accent-light)">
+          <svg class="ic" style="stroke:var(--accent)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        </div>
+        <div>
+          <div class="card-title">Change Request Information</div>
+          <div class="card-subtitle">Fill in the details of this change request</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Customer / Account <span class="req">*</span></label>
+            <select id="customer">
+              <option value="">Select customer...</option>
+              <option>Acme Corp</option>
+              <option>GlobalBank Ltd</option>
+              <option>TechFlow Inc</option>
+              <option>Meridian Health</option>
+              <option>RetailMax Group</option>
+              <option>DataSec Asia</option>
+              <option>FinServ APAC</option>
+              <option>NovaSystems</option>
+              <option>PrimeTech EU</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>CR / Change Number <span class="req">*</span></label>
+            <input type="text" id="crNumber" placeholder="e.g. CHG0012345">
+          </div>
+          <div class="form-group">
+            <label>Implementation Date</label>
+            <input type="date" id="crDate">
+          </div>
+          <div class="form-group">
+            <label>Implemented By</label>
+            <input type="text" id="implementedBy" placeholder="Engineer / Team name">
+          </div>
+          <div class="form-group">
+            <label>Environment</label>
+            <select id="environment">
+              <option value="">Select...</option>
+              <option>Production</option>
+              <option>Pre-Production / Staging</option>
+              <option>UAT</option>
+              <option>DR / Failover</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select id="priority">
+              <option>Normal</option>
+              <option>High</option>
+              <option>Emergency</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>CR Description / Summary</label>
+            <textarea id="crDesc" placeholder="Brief description of what was implemented in this change..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Change Type -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:var(--purple-light)">
+          <svg class="ic" style="stroke:var(--purple)" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </div>
+        <div>
+          <div class="card-title">Change Type</div>
+          <div class="card-subtitle">Select all types that apply to this change</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="type-grid">
+
+          <div class="type-card" data-type="patching" onclick="toggleType(this)">
+            <div class="type-icon" style="background:#FEF3C7">
+              <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#D97706;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="type-name">Patching</div>
+            <div class="type-desc">OS / application patches & updates</div>
+          </div>
+
+          <div class="type-card" data-type="integration" onclick="toggleType(this)">
+            <div class="type-icon" style="background:#EDE9FE">
+              <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#7C3AED;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            </div>
+            <div class="type-name">Integration</div>
+            <div class="type-desc">API / connector / middleware changes</div>
+          </div>
+
+          <div class="type-card" data-type="functionality" onclick="toggleType(this)">
+            <div class="type-icon" style="background:var(--accent-light)">
+              <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
+            </div>
+            <div class="type-name">Functionality</div>
+            <div class="type-desc">Feature / config / workflow changes</div>
+          </div>
+
+          <div class="type-card" data-type="infra" onclick="toggleType(this)">
+            <div class="type-icon" style="background:var(--green-light)">
+              <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:var(--green);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            </div>
+            <div class="type-name">Infrastructure</div>
+            <div class="type-desc">Network / server / cloud changes</div>
+          </div>
+
+          <div class="type-card" data-type="database" onclick="toggleType(this)">
+            <div class="type-icon" style="background:#FEE2E2">
+              <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#DC2626;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            </div>
+            <div class="type-name">Database</div>
+            <div class="type-desc">Schema / migration / data changes</div>
+          </div>
+
+          <div class="type-card" data-type="security" onclick="toggleType(this)">
+            <div class="type-icon" style="background:#DCFCE7">
+              <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#16A34A;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            </div>
+            <div class="type-name">Security</div>
+            <div class="type-desc">ACL / certificates / auth changes</div>
+          </div>
+
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="goStep(2)">
+          Next: Sanity Checklist
+          <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /step1 -->
+
+  <!-- ══ STEP 2: Sanity Checklist ══ -->
+  <div id="step2" class="hidden">
+
+    <div class="metrics" id="checkMetrics"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:var(--accent-light)">
+          <svg class="ic" style="stroke:var(--accent)" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        </div>
+        <div>
+          <div class="card-title">Post-Change Sanity Checklist</div>
+          <div class="card-subtitle">Validate each item below. Tick when confirmed.</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-top">
+          <span style="font-size:12px;color:var(--text-muted)" id="progressLabel">0 of 0 checks completed</span>
+          <span style="font-size:12px;font-weight:600;color:var(--accent)" id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div id="checklistArea"></div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(1)">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back
+        </button>
+        <button class="btn btn-outline" onclick="selectAll()">Select All</button>
+        <button class="btn btn-primary" onclick="goStep(3)">
+          Generate Document
+          <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /step2 -->
+
+  <!-- ══ STEP 3: Test Document ══ -->
+  <div id="step3" class="hidden">
+
+    <div id="statusBanner"></div>
+    <div class="metrics" id="summaryMetrics"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:var(--green-light)">
+          <svg class="ic" style="stroke:var(--green)" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </div>
+        <div>
+          <div class="card-title">Sanity Test Document</div>
+          <div class="card-subtitle">Copy or download to attach in your ITSM tool (ServiceNow / Jira / Remedy)</div>
+        </div>
+      </div>
+      <div class="doc-wrap">
+        <pre class="doc-preview" id="docContent"></pre>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(2)">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back
+        </button>
+        <button class="btn btn-outline" onclick="copyDoc()" id="copyBtn">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy to Clipboard
+        </button>
+        <button class="btn btn-success" onclick="downloadDoc()">
+          <svg class="ic" style="stroke:white" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download .txt
+        </button>
+        <button class="btn btn-primary" onclick="newCR()">
+          <svg class="ic" style="stroke:white" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New CR
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /step3 -->
+
+</main>
+
+<footer class="footer">
+  CR Sanity Validator · Service Operations Utility · All data processed locally — nothing leaves your browser
+</footer>
+
+<script>
+/* ══════════════════════════════════════
+   CHECKLIST DATA
+══════════════════════════════════════ */
+const COMMON = {
+  "Common — All Change Types": [
+    {id:"c1", text:"Customer / stakeholder acknowledged change completion", sev:"critical"},
+    {id:"c2", text:"No P1 / P2 incidents raised in the first 30 minutes post-implementation", sev:"critical"},
+    {id:"c3", text:"Change record updated with actual implementation outcome and end time", sev:"high"},
+    {id:"c4", text:"Monitoring dashboards verified — no unexpected alerts firing", sev:"high"},
+    {id:"c5", text:"Rollback plan confirmed as still available and viable (if needed)", sev:"medium"},
+    {id:"c6", text:"Post-implementation review (PIR) scheduled if required by change policy", sev:"medium"},
+  ]
+};
+
+const CHECKS = {
+  patching: {
+    "System Health": [
+      {id:"p1", text:"All patched services / daemons restarted successfully", sev:"critical", hint:"Verify via service status or process manager"},
+      {id:"p2", text:"Patch version confirmed on all target nodes", sev:"critical", hint:"Run uname -r / winver / rpm -qa on each node"},
+      {id:"p3", text:"Patch applied to every node in cluster or load balancer pool", sev:"critical"},
+      {id:"p4", text:"No unexpected CPU or memory spikes post-patch", sev:"high", hint:"Compare metrics against pre-change baseline"},
+      {id:"p5", text:"Disk space sufficient — patch artefacts not filling volumes", sev:"medium"},
+    ],
+    "Application Validation": [
+      {id:"p6", text:"Application starts and responds without errors after restart", sev:"critical"},
+      {id:"p7", text:"Login and authentication flows tested end-to-end", sev:"critical"},
+      {id:"p8", text:"Core business transaction executed successfully", sev:"high"},
+      {id:"p9", text:"Error / application logs show no new critical exceptions", sev:"high", hint:"Check logs for at least 30 minutes post-change"},
+      {id:"p10", text:"Scheduled jobs and cron tasks running as expected", sev:"medium"},
+    ],
+    "Monitoring & Alerting": [
+      {id:"p11", text:"Performance dashboards show baseline metrics", sev:"medium"},
+      {id:"p12", text:"Alert thresholds not breached by patch activity", sev:"medium"},
+    ]
+  },
+  integration: {
+    "Connectivity": [
+      {id:"i1", text:"End-to-end connectivity confirmed between integrated systems", sev:"critical"},
+      {id:"i2", text:"API health check endpoint returns HTTP 200 OK", sev:"critical"},
+      {id:"i3", text:"Authentication tokens / API keys valid and not expired", sev:"critical"},
+      {id:"i4", text:"SSL/TLS certificates valid on all integration endpoints", sev:"high"},
+      {id:"i5", text:"Firewall / security group rules permit traffic on required ports", sev:"high"},
+    ],
+    "Data Flow": [
+      {id:"i6", text:"Sample payload sent successfully and correct response received", sev:"critical", hint:"Test with both valid and edge-case payloads"},
+      {id:"i7", text:"Data mapping and field transformations produce correct output", sev:"high"},
+      {id:"i8", text:"Error handling tested — invalid payload returns expected error code", sev:"high"},
+      {id:"i9", text:"Retry / dead-letter queue mechanism functioning on transient failures", sev:"medium"},
+      {id:"i10", text:"Bulk / volume test: large message batch processed without queue backup", sev:"medium"},
+    ],
+    "Monitoring": [
+      {id:"i11", text:"Integration monitoring dashboard showing live traffic", sev:"medium"},
+      {id:"i12", text:"Failure alert triggered when integration is stopped (simulated)", sev:"medium"},
+    ]
+  },
+  functionality: {
+    "Feature Validation": [
+      {id:"f1", text:"New or modified feature works as per change specification", sev:"critical"},
+      {id:"f2", text:"All affected user roles and permission levels tested", sev:"critical"},
+      {id:"f3", text:"Edge cases documented in the CR tested successfully", sev:"high"},
+      {id:"f4", text:"No regression detected in adjacent features sharing the same module", sev:"high"},
+      {id:"f5", text:"UI changes render correctly across supported browsers / devices", sev:"medium"},
+    ],
+    "Data Integrity": [
+      {id:"f6", text:"Existing data unaffected by the configuration or code change", sev:"critical"},
+      {id:"f7", text:"New data entries saved, retrieved, and displayed correctly", sev:"high"},
+      {id:"f8", text:"Report outputs match expected values after change", sev:"high"},
+    ],
+    "User Experience": [
+      {id:"f9", text:"User notifications and email triggers firing correctly", sev:"medium"},
+      {id:"f10", text:"Session handling and timeout behaviour correct post-change", sev:"medium"},
+      {id:"f11", text:"Help text, tooltips, and error messages updated if affected", sev:"medium"},
+    ]
+  },
+  infra: {
+    "Network & Availability": [
+      {id:"n1", text:"All servers and VMs reachable via ping / health check", sev:"critical"},
+      {id:"n2", text:"Load balancer health checks passing for all nodes in pool", sev:"critical"},
+      {id:"n3", text:"DNS resolution correct for all affected hostnames", sev:"high"},
+      {id:"n4", text:"Failover tested: traffic routes correctly when one node removed", sev:"high"},
+    ],
+    "Performance": [
+      {id:"n5", text:"Response latency within agreed SLA thresholds", sev:"high"},
+      {id:"n6", text:"Throughput test confirms bandwidth not degraded", sev:"medium"},
+      {id:"n7", text:"Storage volumes have sufficient free space (>20%)", sev:"medium"},
+    ],
+    "Configuration": [
+      {id:"n8", text:"Infrastructure config matches change spec (IaC diff reviewed)", sev:"high"},
+      {id:"n9", text:"Backup jobs running correctly on new / modified infrastructure", sev:"high"},
+      {id:"n10", text:"NTP / time synchronisation confirmed across all nodes", sev:"medium"},
+    ]
+  },
+  database: {
+    "Schema & Data": [
+      {id:"d1", text:"Schema migration applied successfully to all target environments", sev:"critical"},
+      {id:"d2", text:"Record / row counts match expected values post-migration", sev:"critical"},
+      {id:"d3", text:"Foreign key constraints and indexes intact", sev:"high"},
+      {id:"d4", text:"Sample queries return correct results", sev:"high"},
+      {id:"d5", text:"No data loss confirmed (compare pre/post counts or checksums)", sev:"critical"},
+    ],
+    "Performance": [
+      {id:"d6", text:"Slow query log shows no new long-running queries introduced", sev:"high"},
+      {id:"d7", text:"Database connections within pool limits", sev:"medium"},
+      {id:"d8", text:"Replication lag within acceptable thresholds", sev:"high"},
+    ],
+    "Backup & Recovery": [
+      {id:"d9", text:"Database backup taken immediately after change completion", sev:"critical"},
+      {id:"d10", text:"Restore from backup tested in non-production environment", sev:"high"},
+    ]
+  },
+  security: {
+    "Access Control": [
+      {id:"s1", text:"New ACL / permission rules applied and validated", sev:"critical"},
+      {id:"s2", text:"Revoked access confirmed — affected user/service cannot authenticate", sev:"critical"},
+      {id:"s3", text:"Privileged account access restricted to authorised roles only", sev:"critical"},
+    ],
+    "Certificates & Authentication": [
+      {id:"s4", text:"New certificate validity, expiry dates, and chain confirmed", sev:"high"},
+      {id:"s5", text:"Old/replaced certificate revoked in all relevant stores", sev:"high"},
+      {id:"s6", text:"MFA and SSO flow tested end-to-end", sev:"high"},
+    ],
+    "Audit & Compliance": [
+      {id:"s7", text:"Security event logs capturing activity under new policy", sev:"high"},
+      {id:"s8", text:"SIEM / SOAR alerts updated to reflect security change", sev:"medium"},
+      {id:"s9", text:"Vulnerability scan initiated if required by change policy", sev:"medium"},
+    ]
+  }
+};
+
+/* ══ State ══ */
+let selectedTypes = [];
+let checkState = {};
+let currentStep = 1;
+let docText = '';
+
+/* ══ Clock ══ */
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'});
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+/* ══ Set today as default date ══ */
+document.getElementById('crDate').value = new Date().toISOString().split('T')[0];
+
+/* ══ Toggle change type ══ */
+function toggleType(el) {
+  const t = el.dataset.type;
+  el.classList.toggle('selected');
+  if (selectedTypes.includes(t)) selectedTypes = selectedTypes.filter(x => x !== t);
+  else selectedTypes.push(t);
+}
+
+/* ══ Step navigation ══ */
+function goStep(n) {
+  if (n === 2) {
+    const cust = document.getElementById('customer').value;
+    const crNum = document.getElementById('crNumber').value.trim();
+    if (!cust) { alert('Please select a customer / account.'); return; }
+    if (!crNum) { alert('Please enter the CR / Change number.'); return; }
+    if (selectedTypes.length === 0) { alert('Please select at least one change type.'); return; }
+    buildChecklist();
+  }
+  if (n === 3) buildDoc();
+
+  document.getElementById('step' + currentStep).classList.add('hidden');
+  currentStep = n;
+  document.getElementById('step' + n).classList.remove('hidden');
+
+  ['s1','s2','s3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = 'step';
+    if (i + 1 < n) el.classList.add('done');
+    else if (i + 1 === n) el.classList.add('active');
+  });
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+/* ══ Build checklist ══ */
+function buildChecklist() {
+  checkState = {};
+  const groups = {};
+  Object.assign(groups, COMMON);
+  selectedTypes.forEach(t => { if (CHECKS[t]) Object.assign(groups, CHECKS[t]); });
+
+  let total = 0, critical = 0, high = 0;
+  let html = '';
+
+  Object.entries(groups).forEach(([grp, items]) => {
+    html += `<div class="check-section">
+      <div class="check-section-title">${grp}</div>`;
+    items.forEach(item => {
+      checkState[item.id] = false;
+      const hint = item.hint ? `<div class="check-hint">💡 ${item.hint}</div>` : '';
+      const sevClass = item.sev === 'critical' ? 'sev-critical' : item.sev === 'high' ? 'sev-high' : 'sev-medium';
+      html += `<div class="check-item" id="row-${item.id}">
+        <input type="checkbox" id="${item.id}" onchange="tickCheck('${item.id}', this.checked)">
+        <div class="check-text">
+          <label class="check-label" for="${item.id}">${item.text} <span class="sev ${sevClass}">${item.sev}</span></label>
+          ${hint}
+        </div>
+      </div>`;
+      total++;
+      if (item.sev === 'critical') critical++;
+      else if (item.sev === 'high') high++;
+    });
+    html += '</div>';
+  });
+
+  document.getElementById('checklistArea').innerHTML = html;
+  updateProgress();
+
+  document.getElementById('checkMetrics').innerHTML = `
+    <div class="metric"><div class="metric-val">${total}</div><div class="metric-key">Total Checks</div></div>
+    <div class="metric"><div class="metric-val" style="color:var(--red)">${critical}</div><div class="metric-key">Critical</div></div>
+    <div class="metric"><div class="metric-val" style="color:var(--amber)">${high}</div><div class="metric-key">High</div></div>
+    <div class="metric"><div class="metric-val">${selectedTypes.length}</div><div class="metric-key">Change Types</div></div>`;
+}
+
+function tickCheck(id, val) {
+  checkState[id] = val;
+  const row = document.getElementById('row-' + id);
+  if (val) row.classList.add('checked'); else row.classList.remove('checked');
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = Object.keys(checkState).length;
+  const done = Object.values(checkState).filter(Boolean).length;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressFill').className = 'progress-fill' + (pct === 100 ? ' complete' : '');
+  document.getElementById('progressLabel').textContent = `${done} of ${total} checks completed`;
+  document.getElementById('progressPct').textContent = pct + '%';
+}
+
+function selectAll() {
+  Object.keys(checkState).forEach(id => {
+    checkState[id] = true;
+    const el = document.getElementById(id);
+    if (el) el.checked = true;
+    const row = document.getElementById('row-' + id);
+    if (row) row.classList.add('checked');
+  });
+  updateProgress();
+}
+
+/* ══ Build document ══ */
+function buildDoc() {
+  const customer   = document.getElementById('customer').value;
+  const crNum      = document.getElementById('crNumber').value.trim();
+  const crDate     = document.getElementById('crDate').value;
+  const eng        = document.getElementById('implementedBy').value || 'N/A';
+  const desc       = document.getElementById('crDesc').value || '—';
+  const env        = document.getElementById('environment').value || 'N/A';
+  const priority   = document.getElementById('priority').value || 'Normal';
+  const types      = selectedTypes.join(', ');
+  const genTime    = new Date().toLocaleString();
+
+  const groups = {};
+  Object.assign(groups, COMMON);
+  selectedTypes.forEach(t => { if (CHECKS[t]) Object.assign(groups, CHECKS[t]); });
+
+  const total   = Object.keys(checkState).length;
+  const done    = Object.values(checkState).filter(Boolean).length;
+  const failed  = total - done;
+  const pct     = total ? Math.round(done / total * 100) : 0;
+
+  const statusStr = pct === 100 ? 'ALL CHECKS PASSED — CR READY TO CLOSE'
+    : pct >= 80 ? 'MOSTLY COMPLETE — PENDING ITEMS REMAIN'
+    : 'INCOMPLETE — REVIEW REQUIRED BEFORE CLOSING';
+
+  let doc = `
+╔══════════════════════════════════════════════════════════════╗
+║          POST-CHANGE SANITY TEST DOCUMENT                    ║
+╚══════════════════════════════════════════════════════════════╝
+Document Generated : ${genTime}
+Utility Version    : CR Sanity Validator v1.0
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CHANGE DETAILS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Customer / Account  : ${customer}
+Change Request #    : ${crNum}
+Change Type(s)      : ${types}
+Environment         : ${env}
+Priority            : ${priority}
+Implementation Date : ${crDate}
+Implemented By      : ${eng}
+Description         :
+  ${desc}
+
+SANITY VALIDATION SUMMARY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Total Checks        : ${total}
+Passed              : ${done}
+Failed / Pending    : ${failed}
+Completion Rate     : ${pct}%
+Overall Status      : ${pct === 100 ? '✅' : pct >= 80 ? '⚠️ ' : '❌'} ${statusStr}
+
+══════════════════════════════════════════════════════════════
+DETAILED CHECKLIST RESULTS
+══════════════════════════════════════════════════════════════
+`;
+
+  Object.entries(groups).forEach(([grp, items]) => {
+    doc += `\n▸ ${grp}\n${'─'.repeat(60)}\n`;
+    items.forEach(item => {
+      const tick    = checkState[item.id] ? '✅ PASS' : '❌ FAIL';
+      const sevTag  = `[${item.sev.toUpperCase()}]`;
+      doc += `  ${tick}  ${sevTag.padEnd(11)} ${item.text}\n`;
+    });
+  });
+
+  doc += `
+══════════════════════════════════════════════════════════════
+OBSERVATIONS & NOTES
+══════════════════════════════════════════════════════════════
+(Record any deviations, known issues, or customer comments)
+
+
+
+
+══════════════════════════════════════════════════════════════
+SIGN-OFF
+══════════════════════════════════════════════════════════════
+Validated By        : ________________________________
+Validation Date     : ________________________________
+Customer Sign-off   : ________________________________
+CR Closure Approved : ________________________________
+
+══════════════════════════════════════════════════════════════
+END OF DOCUMENT — ${crNum} — ${customer}
+══════════════════════════════════════════════════════════════`;
+
+  docText = doc.trim();
+  document.getElementById('docContent').textContent = docText;
+
+  // Metrics
+  document.getElementById('summaryMetrics').innerHTML = `
+    <div class="metric"><div class="metric-val" style="color:${pct===100?'var(--green)':pct>=80?'var(--amber)':'var(--red)'}">${pct}%</div><div class="metric-key">Completion</div></div>
+    <div class="metric"><div class="metric-val" style="color:var(--green)">${done}</div><div class="metric-key">Passed</div></div>
+    <div class="metric"><div class="metric-val" style="color:${failed>0?'var(--red)':'var(--green)'}">${failed}</div><div class="metric-key">Pending</div></div>
+    <div class="metric"><div class="metric-val">${total}</div><div class="metric-key">Total</div></div>`;
+
+  // Status banner
+  const bannerClass = pct === 100 ? 'ok' : pct >= 80 ? 'warn' : 'fail';
+  const bannerText  = pct === 100
+    ? '✅ All checks passed. This CR is ready to close.'
+    : pct >= 80
+    ? `⚠️  ${failed} check(s) still pending. Review before closing.`
+    : `❌ ${failed} check(s) incomplete. Do not close CR until resolved.`;
+  document.getElementById('statusBanner').innerHTML = `<div class="status-banner ${bannerClass}">${bannerText}</div>`;
+}
+
+function copyDoc() {
+  navigator.clipboard.writeText(docText).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+    setTimeout(() => {
+      btn.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy to Clipboard`;
+    }, 2500);
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = docText;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  });
+}
+
+function downloadDoc() {
+  const crNum = document.getElementById('crNumber').value || 'CR';
+  const date  = new Date().toISOString().split('T')[0];
+  const blob  = new Blob([docText], {type: 'text/plain'});
+  const a     = document.createElement('a');
+  a.href      = URL.createObjectURL(blob);
+  a.download  = `Sanity_Test_${crNum}_${date}.txt`;
+  a.click();
+}
+
+function newCR() {
+  if (!confirm('Start a new CR? Current data will be cleared.')) return;
+  location.reload();
+}
+</script>
+</body>
+</html>
